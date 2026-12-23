@@ -506,17 +506,26 @@ def test_test_only_workflow_covers_the_files_no_service_image_copies() -> None:
 def test_dependabot_watches_actions_docker_and_pip() -> None:
     data = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())
     assert data["version"] == 2
-    updates = data["updates"]
-    assert {(u["package-ecosystem"], u["directory"]) for u in updates} == {
-        ("github-actions", "/"),
-        ("docker", "/"),
-        ("pip", "/"),
-        ("pip", "/services/mcp_server"),
-        ("pip", "/services/chat_bot"),
-        ("pip", "/jobs/sync"),
-        ("pip", "/jobs/eval"),
+    updates = {u["package-ecosystem"]: u for u in data["updates"]}
+    assert len(updates) == len(data["updates"]) == 3
+    assert updates["github-actions"]["directory"] == "/"
+    assert updates["docker"]["directory"] == "/"
+    assert set(updates["pip"]["directories"]) == {
+        "/",
+        "/services/mcp_server",
+        "/services/chat_bot",
+        "/jobs/sync",
+        "/jobs/eval",
     }
-    assert [u["schedule"]["interval"] for u in updates] == ["weekly"] * len(updates)
+    assert [u["schedule"]["interval"] for u in updates.values()] == ["weekly"] * 3
+    # One grouped PR per ecosystem keeps the weekly PR count down.
+    assert updates["github-actions"]["groups"]["actions"]["patterns"] == ["*"]
+    assert updates["pip"]["groups"]["pip"]["patterns"] == ["*"]
+    # Python 3.12 only: the base image may move its digest and patch tag, never its minor.
+    assert {
+        "dependency-name": "python",
+        "update-types": ["version-update:semver-major", "version-update:semver-minor"],
+    } in updates["docker"]["ignore"]
 
 
 def _index_modes(*pathspecs: str) -> dict[str, str]:

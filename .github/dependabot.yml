@@ -1,36 +1,38 @@
-# Weekly pull requests that move the SHA-pinned third-party actions to their newest release.
-# The commit pin stays in place and the version comment next to it is updated with it.
+# Weekly pull requests, one per ecosystem: each `groups` entry with pattern "*" folds all of
+# that week's bumps into a single pull request.
 version: 2
 updates:
+  # Moves the SHA-pinned third-party actions to their newest release.
+  # The commit pin stays in place and the version comment next to it is updated with it.
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
-  # Moves the python:3.12-slim digest in every FROM line of the Dockerfile.
+    groups:
+      actions:
+        patterns: ["*"]
+  # Moves the python:3.12-slim digest in every FROM line of the Dockerfile. The project is
+  # Python 3.12 only, so minor and major tag changes (3.12 to 3.13 and later) are ignored.
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
-  # A pip PR changes a plain requirements file only: before merging, run
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  # One pull request covers all five requirements directories, so a package pinned in several
+  # of them is bumped once. The PR changes plain requirements files only: before merging, run
   # scripts/lock-requirements.sh on the PR branch and commit the regenerated locks, or the lock
   # test fails on main. Nothing is merged automatically.
   - package-ecosystem: pip
-    directory: /
+    directories:
+      - /
+      - /services/mcp_server
+      - /services/chat_bot
+      - /jobs/sync
+      - /jobs/eval
     schedule:
       interval: weekly
-  - package-ecosystem: pip
-    directory: /services/mcp_server
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
-    directory: /services/chat_bot
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
-    directory: /jobs/sync
-    schedule:
-      interval: weekly
-  - package-ecosystem: pip
-    directory: /jobs/eval
-    schedule:
-      interval: weekly
+    groups:
+      pip:
+        patterns: ["*"]
